@@ -98,6 +98,8 @@ h1,h2,h3{margin:0;font-weight:800;line-height:1.35}
 .welcome .w1{font-size:14px;color:var(--gold);letter-spacing:1px}
 .welcome .w2{font-size:30px;font-weight:900;background:linear-gradient(90deg,#f7d9e2,#e9c88a);-webkit-background-clip:text;background-clip:text;color:transparent;margin-top:6px}
 @keyframes fadeOut{to{opacity:0;visibility:hidden}}
+body.mom-only .tabs{display:none}
+body.mom-only{padding-bottom:26px}
 </style>
 </head>
 <body>
@@ -652,6 +654,7 @@ linkData=_h&&_h.p?_h.p:null;
 if(_h&&_h.k){SKEY=_h.k;try{localStorage.setItem("mom_key",SKEY)}catch(e){}}
 const forceMom=/[?&]mom=1/.test(location.search)||!!(_h&&_h.mom);
 tab=(forceMom||linkData)?"parent":"student";
+if(forceMom||linkData){document.body.classList.add("mom-only");}
 hearts();
 render();
 if(tab==="student")pushState();
