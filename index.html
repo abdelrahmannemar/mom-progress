@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>دروسي — عبد الرحمن</title>
+<meta name="theme-color" content="#120710">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="دروسي">
+<style>
+:root{--bg:#120710;--card:#1e1019;--line:rgba(233,200,138,.18);--text:#f8eef3;--muted:#c6aab8;--rose:#f0a6bb;--rose2:#d4738f;--gold:#e9c88a;--green:#3ddc84;--r:20px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:radial-gradient(900px 500px at 80% -10%,rgba(212,115,143,.20),transparent 60%),radial-gradient(700px 420px at 10% 10%,rgba(233,200,138,.10),transparent 55%),var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,-apple-system,sans-serif;font-size:17px;line-height:1.65;min-height:100dvh;padding-bottom:88px;overflow-x:hidden}
+#app{max-width:520px;margin:0 auto;padding:18px 16px 8px;position:relative;z-index:1}
+h1,h2,h3{margin:0;font-weight:800;line-height:1.35}
+.muted{color:var(--muted)}.small{font-size:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.top h1{font-size:22px}
+.badge{font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);color:var(--gold);background:rgba(233,200,138,.07)}
+.hello{background:linear-gradient(160deg,#241320,#1a0d17);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px}
+.hello .name{font-size:20px;font-weight:800}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.stat{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-align:center}
+.stat .n{font-size:30px;font-weight:900;color:var(--gold);line-height:1.1}
+.stat .l{font-size:13px;color:var(--muted)}
+.subject{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px;overflow:hidden}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:15px 16px;cursor:pointer;user-select:none}
+.shead .sname{font-weight:800;font-size:17px}
+.shead .scount{font-size:13px;color:var(--gold);white-space:nowrap}
+.chev{color:var(--muted);transition:transform .25s;font-size:12px}
+.subject.open .chev{transform:rotate(180deg)}
+.bar{height:5px;background:rgba(255,255,255,.07);border-radius:99px;margin:0 16px 2px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--rose2),var(--gold));border-radius:99px;transition:width .4s}
+.lessons{display:none;padding:8px 10px 12px}
+.subject.open .lessons{display:block}
+.lesson{display:flex;align-items:flex-start;gap:11px;padding:11px 10px;border-radius:13px;cursor:pointer;transition:background .18s}
+.lesson:active{background:rgba(255,255,255,.05)}
+.lesson .tick{flex:0 0 24px;width:24px;height:24px;border-radius:8px;border:2px solid rgba(255,255,255,.22);display:grid;place-items:center;font-size:15px;color:transparent;margin-top:2px;transition:all .2s}
+.lesson.done .tick{background:var(--green);border-color:var(--green);color:#06240f}
+.lesson .txt{flex:1;font-size:15.5px}
+.lesson.done .txt{opacity:.5;text-decoration:line-through;text-decoration-color:rgba(255,255,255,.25)}
+.lesson .idx{font-size:12px;color:var(--muted);min-width:20px;text-align:center;margin-top:4px}
+.gift-open{position:relative;overflow:hidden;border-radius:26px;padding:30px 20px 26px;text-align:center;background:linear-gradient(165deg,#3a1428,#2a0f20 45%,#1c0a16);border:1px solid rgba(233,200,138,.32);box-shadow:0 18px 50px -18px rgba(212,115,143,.55),inset 0 1px 0 rgba(255,255,255,.06);margin-bottom:16px;animation:rise .7s cubic-bezier(.2,.8,.25,1) both}
+.gift-open:after{content:"";position:absolute;inset:-40% -10% auto;height:220px;background:radial-gradient(closest-side,rgba(240,166,187,.35),transparent 70%);animation:glow 6s ease-in-out infinite}
+.gift-open .to{font-size:13px;letter-spacing:.5px;color:var(--gold);opacity:.92}
+.gift-open h2{font-size:27px;margin:8px 0 6px;position:relative;background:linear-gradient(90deg,#f7d9e2,#e9c88a 55%,#f7d9e2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gift-open p{margin:0;color:#e7c9d6;font-size:14.5px;position:relative}
+.heart{font-size:22px;display:inline-block;animation:beat 2.4s ease-in-out infinite}
+.hearts{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.hearts i{position:absolute;bottom:-30px;color:rgba(240,166,187,.55);font-size:16px;animation:float linear infinite}
+@keyframes float{0%{transform:translateY(0) scale(.8);opacity:0}12%{opacity:.85}100%{transform:translateY(-108vh) scale(1.15);opacity:0}}
+@keyframes beat{0%,100%{transform:scale(1)}18%{transform:scale(1.22)}36%{transform:scale(1)}54%{transform:scale(1.15)}}
+@keyframes glow{0%,100%{opacity:.55;transform:translateY(0)}50%{opacity:1;transform:translateY(12px)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.gcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.gcard{background:linear-gradient(170deg,#251220,#1a0c15);border:1px solid rgba(233,200,138,.22);border-radius:18px;padding:15px 12px;text-align:center;animation:rise .7s .08s cubic-bezier(.2,.8,.25,1) both}
+.gcard .n{font-size:32px;font-weight:900;color:var(--gold);line-height:1.15;font-variant-numeric:tabular-nums}
+.gcard .l{font-size:12.5px;color:#dcc0cd;margin-top:2px}
+.lastline{background:linear-gradient(170deg,#251220,#1a0c15);border:1px solid rgba(233,200,138,.22);border-radius:18px;padding:14px 16px;margin-bottom:16px;animation:rise .7s .12s both}
+.lastline .k{font-size:12.5px;color:var(--gold)}
+.lastline .v{font-size:15.5px;font-weight:700;margin-top:2px}
+.lastline .t{font-size:12.5px;color:var(--muted);margin-top:3px}
+.rings-title{display:flex;align-items:center;gap:8px;margin:4px 0 12px}
+.rings-title h3{font-size:16px}
+.rings-title .ln{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.rings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.ring{background:linear-gradient(170deg,#231120,#190b14);border:1px solid rgba(233,200,138,.16);border-radius:18px;padding:10px 4px 8px;text-align:center}
+.ring svg{display:block;margin:0 auto}
+.ring .rn{font-size:11.5px;color:#e8d3dd;margin-top:5px;line-height:1.3;height:31px;overflow:hidden}
+.ring .rc{font-size:11px;color:var(--gold)}
+.reward{background:linear-gradient(160deg,#341527,#22101c);border:1px solid rgba(233,200,138,.4);border-radius:22px;padding:18px;margin-bottom:16px;animation:rise .6s both}
+.reward h3{font-size:17px;color:var(--gold);margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{border:1px solid rgba(233,200,138,.35);background:rgba(255,255,255,.04);color:#f3dfe8;border-radius:999px;padding:9px 14px;font-size:14px;font-family:inherit;cursor:pointer;transition:.18s}
+.chip.on{background:linear-gradient(120deg,var(--rose2),#b35b78);border-color:transparent;color:#fff;font-weight:700}
+.field{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(233,200,138,.28);border-radius:14px;color:var(--text);padding:12px 14px;font-family:inherit;font-size:15px;margin-top:6px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;background:linear-gradient(120deg,var(--rose2),#c2708a);color:#fff;margin-top:12px;transition:.2s}
+.btn:active{transform:scale(.985)}
+.btn.ghost{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line)}
+.thanks{text-align:center;padding:24px 10px 30px;color:#e7c9d6}
+.thanks .big{font-size:19px;font-weight:800;color:var(--gold);margin-bottom:6px}
+.thanks .sm{font-size:13.5px;color:var(--muted)}
+.proof{background:rgba(233,200,138,.08);border:1px solid var(--line);border-radius:14px;padding:10px 13px;font-size:13px;color:#e7c9d6;margin-bottom:14px}
+.readonly-note{font-size:12.5px;color:var(--muted);text-align:center;margin:8px 0 16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.panel h3{font-size:16px;margin-bottom:6px}
+.panel p{margin:0;color:var(--muted);font-size:13.5px}
+.made{text-align:center;color:var(--muted);font-size:12.5px;padding:16px 0 6px}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(20,9,16,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.tabs button{flex:1;background:none;border:0;color:var(--muted);font-family:inherit;font-size:12.5px;font-weight:700;padding:7px 4px;border-radius:12px;cursor:pointer;transition:.2s}
+.tabs button .ic{display:block;font-size:19px;margin-bottom:2px}
+.tabs button.on{color:var(--gold);background:rgba(233,200,138,.09)}
+.welcome{position:fixed;inset:0;background:radial-gradient(circle at 50% 45%,#3a1428,#120710 70%);display:grid;place-items:center;z-index:50;animation:fadeOut .9s 2s forwards}
+.welcome div{text-align:center;animation:rise .8s both}
+.welcome .w1{font-size:14px;color:var(--gold);letter-spacing:1px}
+.welcome .w2{font-size:30px;font-weight:900;background:linear-gradient(90deg,#f7d9e2,#e9c88a);-webkit-background-clip:text;background-clip:text;color:transparent;margin-top:6px}
+@keyframes fadeOut{to{opacity:0;visibility:hidden}}
+</style>
+</head>
+<body>
+<div class="hearts" id="hearts" aria-hidden="true"></div>
+<main id="app"></main>
+<nav class="tabs" id="tabs">
+<button data-tab="student" class="on"><span class="ic">📚</span>دروسي</button>
+<button data-tab="parent"><span class="ic">💝</span>ماما</button>
+<button data-tab="settings"><span class="ic">⚙️</span>إعدادات</button>
+</nav>
+<script>
+/* ===== البيانات: ٩ مواد وكل دروسها زي الكتاب بالحرف ===== */
+const DATA = [
+{
+"id": "rel",
+"name": "الدين",
+"lessons": [
+"من وصايا لقمان الحكيم - سورة لقمان (تلاوة وحفظ وتفسير)",
+"الدعوة إلى الله",
+"دروس من غزوات الرسول ﷺ",
+"من السنن الكونية",
+"فضل الصلاة",
+"الملائكة وجوهر الإيمان",
+"جزاء الابتلاء",
+"الإسلام وقبول الآخر",
+"الإمام البخاري",
+"الإسلام وعالم الغيب",
+"أساليب الرسول ﷺ في الدعوة",
+"الإسلام وتحرير العقل",
+"الإسلام وفقه التكافل",
+"التكافل في الميراث",
+"سماحة الإسلام في احتساب الزكاة",
+"سورة النور: آداب وأحكام (تلاوة وحفظ وتفسير)",
+"من قصص الأنبياء في تحقيق العفة",
+"صيانة الأعراض في الإسلام"
+]
+},
+{
+"id": "math",
+"name": "الرياضيات",
+"lessons": [
+"الأسس الكسرية",
+"حل المعادلات الأسية",
+"تطبيقات على المعادلات الأسية",
+"الدالة اللوغاريتمية",
+"خواص اللوغاريتمات",
+"حل المعادلات اللوغاريتمية",
+"حل المعادلات الأسية باستخدام اللوغاريتمات",
+"مبدأ العد",
+"مضروب العدد والتباديل",
+"التوافيق",
+"عزم قوة حول نقطة في نظام ثنائي الأبعاد",
+"نظرية العزوم",
+"عزم قوة حول نقطة في نظام ثلاثي الأبعاد",
+"محصلة قوتان متوازيتان",
+"محصلة عدة قوى متوازية مستوية",
+"اتزان مجموعة من القوى المتوازية المستوية",
+"الازدواجات",
+"الازدواج المحصل (الحالة الأولى)",
+"الازدواج المحصل (الحالة الثانية والثالثة)",
+"الازدواج المحصل (الحالة الرابعة)"
+]
+},
+{
+"id": "elec",
+"name": "الكهرباء",
+"lessons": [
+"انواع لوحات التوزيع واجهزة الحماية",
+"الكونتاكتورات – مفتاح نهاية الشوط – الحساسات وانواعها",
+"القواطع",
+"عناصر التحكم المنطقى القابلة للبرمجة PLC",
+"مكونات وحدات PLC وطرق تشغيلها",
+"وحدة التحكم المنطقى القابلة للبرمجة S7-1200",
+"تصميم دوائر التحكم باستخدام جهاز plc",
+"تطبيقات صناعية",
+"تمثيل دائرة منطقية باستخدام التعبير البوليني",
+"فك الشفرة (دائرة منطقية)",
+"مقدمة عن PLC وتركيب PLC",
+"التعرف واختيار لغات البرمجة",
+"تطبيقات باستخدام PLC",
+"أنواع التاميرات والعدادات PLC",
+"تطبيقات باستخدام التامير",
+"استخدامات الكابلات في PLC"
+]
+},
+{
+"id": "mech",
+"name": "ميكانيكا",
+"lessons": [
+"التحكم النيوماتي (هيكل نظم التحكم وإيجابيات وسلبيات استخدام الهواء)",
+"الأسطوانات والمحركات النيوماتية",
+"أنواع الصمامات النيوماتية",
+"تابع الصمامات النيوماتية",
+"نظم التحكم النيوماتية",
+"تابع نظم التحكم النيوماتية",
+"قراءة الرسم التجميعي وتحديد مكوناته",
+"قراءة رسومات الدوائر النيوماتية والكهرونيوماتية",
+"التحكم الإلكتروهيدروليكية",
+"مكونات دوائر التحكم الإلكتروهيدروليكية",
+"تطبيقات على التحكم الإلكتروهيدروليكية",
+"دوائر التحكم الإلكتروهيدروليكية للإجراءات المتبعة",
+"دوائر التحكم الإلكتروهيدروليكية متغيرة السرعة",
+"دوائر التحكم الإلكتروهيدروليكية باستخدام حساسات",
+"خطوات فحص واختبار الدوائر الإلكتروهيدروليكية",
+"دوائر التحكم الإلكتروهيدروليكية المدارة من خلال وحدات التحكم المنطقي المبرمج"
+]
+},
+{
+"id": "phys",
+"name": "الفيزياء",
+"lessons": [
+"الحركة الاهتزازية",
+"الحركة الموجية",
+"الضوء",
+"الانعكاس الكلى",
+"الحرارة",
+"انتقال الحرارة",
+"التيار الكهربى",
+"المقاومة الكهربية",
+"توصيل المقاومات",
+"قانون أوم للدائرة المغلقة",
+"المجال المغناطيسي الناتج عن تيار في سلك مستقيم موصل",
+"المجال المغناطيسي الناتج عن تيار في الملف",
+"القوة المغناطيسية",
+"قانون فارادي",
+"الحث المتبادل والحث الذاتى",
+"القوة الكهربية المستحثة المتولدة فى سلك مستقيم متحرك",
+"المولد الكهربى والمحول الكهربى"
+]
+},
+{
+"id": "eng",
+"name": "اللغة الإنجليزية",
+"lessons": [
+"Reading — How to go green in Industry",
+"Writing — Global warming",
+"Structure — Question Tag",
+"Listening — The seasons of the year",
+"Speaking — Asking About the Weather",
+"Language Functions — Greetings",
+"Extra Reading — Plastic",
+"Reading — Training and Development",
+"Writing — Helping Vocab (The training you had / The training you need)",
+"Structure — Reported Speech",
+"Listening — a letter to a friend",
+"Speaking — Helping Vocabulary (talking about a close friend)",
+"Language Functions — Apology",
+"Extra Reading — Problem solving strategies",
+"Reading — Hard skills and Soft skills",
+"Writing — My Dream Job",
+"Structure — Future Forms",
+"Speaking — Helping words (a job interview)",
+"Listening — job interview",
+"Language functions — Giving explanation",
+"Extra Reading — job vacancy",
+"Reading — Healthcare Industry",
+"Writing — health care in the past (search task)",
+"Structure — Second & third conditionals",
+"Speaking — Helping Vocabulary: Healthy lifestyle",
+"Language functions — Asking for & Giving instructions",
+"Listening — Healthy lifestyle",
+"Extra Reading — Robots",
+"مراجعة عامة — Model Exam"
+]
+},
+{
+"id": "ar",
+"name": "اللغة العربية",
+"lessons": [
+"المواطنة والانتماء... كيف نرسخها؟",
+"الاقتصادي الإنسان (طلعت حرب)",
+"الطاقة النووية نقطة عبور نحو المستقبل",
+"الحياة الطيبة وأسسها الأربعة",
+"السياحة",
+"الصداقة والأصدقاء",
+"احترام المرأة",
+"لك أنت الولاء يا مصر",
+"جيش مصر",
+"المساء",
+"عصفور الجنة",
+"العودة",
+"ذكريات",
+"عودوا إلى مصر",
+"النعت",
+"البدل",
+"التوكيد",
+"العطف",
+"النداء",
+"الاختصاص",
+"التعجب",
+"المدح والذم",
+"همزة القطع وألف الوصل",
+"علامات الترقيم",
+"الهمزة المتوسطة",
+"الهمزة المتطرفة",
+"التعبير",
+"نموذج امتحان اللغة العربية — الصف الثالث الفني (امتحان تدريبي مستقل)"
+]
+},
+{
+"id": "eco",
+"name": "الاقتصاد",
+"lessons": [
+"مدخل إلى علم الاقتصاد",
+"النظم الاقتصادية",
+"النظام الرأسمالي",
+"النظام الاشتراكي",
+"مفاهيم الندرة وتكلفة الفرصة البديلة وأهميتها",
+"الهيكل التنظيمي (المبادئ)",
+"الطلب",
+"العرض",
+"العلاقة بين العرض والطلب والثمن",
+"المنافسة الكاملة والاحتكار",
+"دراسة الجدوى الاقتصادية وإعداد دراسات الجدوى الاقتصادية للمشروعات الصغيرة",
+"دراسة الجدوى التفصيلية واستراتيجيات التسويق",
+"خطوات دراسة الجدوى التسويقية ودراسة الجدوى الفنية للمشروع",
+"دراسة وتحليل احتياجات المشروع من العدد والآلات والعمالة المباشرة",
+"دراسة الجدوى التمويلية والاجتماعية للمشروع",
+"أهمية المالية العامة وتأثير النظام الاقتصادي عليها",
+"النفقات العامة",
+"الإيرادات العامة",
+"البنوك والبطاقات البنكية",
+"الاقتراض وأنواع القروض"
+]
+},
+{
+"id": "soc",
+"name": "الدراسات الاجتماعية",
+"lessons": [
+"التوزيع الجغرافي للمعادن في مصر",
+"الحديد الخام في مصر",
+"الفوسفات والمنجنيز",
+"الجبس وملح الطعام",
+"مصادر الطاقة المتعددة في مصر",
+"البترول وتكريره",
+"الغاز الطبيعي",
+"الفحم وتوليد الكهرباء",
+"النقل البري والمائي",
+"النقل الجوي والموانئ والتجارة الخارجية",
+"التنمية البشرية والأمن الغذائي",
+"العطاء العلمي لمصر قديمًا وحديثًا",
+"المجتمعات العمرانية الجديدة",
+"الميزان التجاري لمصر",
+"قناة السويس وأهميتها التجارية",
+"القناطر والسدود المصرية",
+"المشكلات البيئية للمجتمع المصري",
+"مصادر التلوث وأنواعه",
+"الانفجار السكاني",
+"البطالة"
+]
+}
+];
+const REWARDS = ["بيبسي وشيبسي","كارت فكة ٥ جنيه","كارت فكة ١٠ جنيه","كشري أو ساندوتش من بره","خروجة (سينما أو قهوة أو مول)","ساعة موبايل زيادة","فيلم أو ماتش مع بعض","حاجة من نون في حدود مبلغ"];
+const KEY="mom_progress_v1";
+const TOTAL=DATA.reduce((a,s)=>a+s.lessons.length,0);
+let S={done:{},rewards:[],seen:{}};
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function dayKey(ts){const d=new Date(ts);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+function monthKey(ts){const d=new Date(ts);return d.getFullYear()+"-"+d.getMonth();}
+function isDone(id,i){return !!S.done[id+":"+i];}
+function countToday(){const k=dayKey(Date.now());return Object.values(S.done).filter(t=>dayKey(t)===k).length;}
+function countMonth(){const k=monthKey(Date.now());return Object.values(S.done).filter(t=>monthKey(t)===k).length;}
+function subjById(id){return DATA.find(x=>x.id===id);}
+function subjectDone(id){const s=subjById(id);let n=0;for(let i=0;i<s.lessons.length;i++)if(isDone(id,i))n++;return n;}
+function lastLesson(){let best=null;for(const k in S.done){if(!best||S.done[k]>S.done[best])best=k;}
+ if(!best)return null;const p=best.split(":"),sub=subjById(p[0]);if(!sub)return null;
+ return {text:sub.name+" — "+sub.lessons[+p[1]],ts:S.done[best]};}
+function fmtTime(ts){const d=new Date(ts);const hh=d.getHours(),mm=("0"+d.getMinutes()).slice(-2);
+ const t=(hh<12?(hh||12):hh-12)+":"+mm+" "+(hh<12?"ص":"م");
+ return dayKey(ts)===dayKey(Date.now())?"النهاردة "+t:d.getDate()+"/"+(d.getMonth()+1)+" — "+t;}
+
+/* ===== تشفير الحالة في اللينك ===== */
+function b64e(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function b64d(s){s=s.replace(/-/g,"+").replace(/_/g,"/");return decodeURIComponent(escape(atob(s)));}
+function packBits(id){const s=subjById(id);const b=new Uint8Array(Math.ceil(s.lessons.length/8));
+ for(let i=0;i<s.lessons.length;i++)if(isDone(id,i))b[i>>3]|=(1<<(i&7));
+ let bin="";b.forEach(x=>bin+=String.fromCharCode(x));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function unpackBits(str){try{const bin=atob(String(str).replace(/-/g,"+").replace(/_/g,"/"));const out=[];
+ for(let i=0;i<bin.length*8;i++)if(bin.charCodeAt(i>>3)&(1<<(i&7)))out.push(i);return out;}catch(e){return [];}}
+function shareLink(){const last=lastLesson();const d={};DATA.forEach(s=>d[s.id]=packBits(s.id));
+ const p={v:1,t:countToday(),m:countMonth(),l:last?last.text:"",lt:last?last.ts:0,d:d};
+ return location.origin+location.pathname+"#p="+b64e(JSON.stringify(p));}
+function readHash(){const m=location.hash.match(/[#&]p=([^&]+)/);if(!m)return null;
+ try{return JSON.parse(b64d(m[1]));}catch(e){return null;}}
+/* ===== شاشة الطالب ===== */
+function studentView(){
+ const today=countToday(),month=countMonth();
+ let h='<div class="hello"><div class="name">أهلاً عبد الرحمن 👋</div>'
+  +'<div class="muted small">دوس على الدرس اللي خلصته، هيتعلّم بعلامة صح ويتحفظ على طول.</div>'
+  +'<div class="stats"><div class="stat"><div class="n">'+today+'</div><div class="l">النهاردة</div></div>'
+  +'<div class="stat"><div class="n">'+month+'</div><div class="l">الشهر ده</div></div></div></div>';
+ DATA.forEach((s,si)=>{
+  const dn=subjectDone(s.id);
+  h+='<section class="subject'+(si===0?" open":"")+'" data-sub="'+s.id+'">'
+   +'<div class="shead" data-toggle="'+s.id+'"><div class="sname">'+esc(s.name)+'</div>'
+   +'<div class="scount">خلص '+dn+' من '+s.lessons.length+'</div><div class="chev">▼</div></div>'
+   +'<div class="bar"><i style="width:'+(dn/s.lessons.length*100)+'%"></i></div><div class="lessons">';
+  s.lessons.forEach((l,i)=>{
+   const done=isDone(s.id,i);
+   h+='<div class="lesson'+(done?" done":"")+'" data-lesson="'+s.id+':'+i+'">'
+    +'<div class="tick">✓</div><div class="idx">'+(i+1)+'</div><div class="txt">'+esc(l)+'</div></div>';
+  });
+  h+='</div></section>';
+ });
+ h+='<div class="made">إجمالي الدروس: '+TOTAL+'</div>';
+ return h;
+}
+
+/* ===== شاشة ماما ===== */
+let linkData=null;
+function ringSvg(pct){
+ const r=26,c=2*Math.PI*r,off=c-(pct/100)*c;
+ return '<svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="'+r+'" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="6"/>'
+  +'<circle cx="32" cy="32" r="'+r+'" fill="none" stroke="url(#g1)" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+off+'" transform="rotate(-90 32 32)"/>'
+  +'<text x="32" y="37" text-anchor="middle" font-size="14" font-weight="700" fill="#e9c88a">'+Math.round(pct)+'%</text></svg>';
+}
+function parentView(){
+ const useLink=!!linkData;
+ const today=useLink?(linkData.t||0):countToday();
+ const month=useLink?(linkData.m||0):countMonth();
+ const last=useLink?(linkData.l?{text:linkData.l,ts:linkData.lt}:null):lastLesson();
+ const reward=S.rewards.length?S.rewards[S.rewards.length-1]:null;
+ const milestone=today>=5?5:(today>=3?3:0);
+ const rewardToday=reward&&dayKey(reward.ts)===dayKey(Date.now());
+ const seen=(S.seen[dayKey(Date.now())]||{});
+ const showPrompt=milestone>0&&!rewardToday&&!seen[milestone];
+ let h='<div class="gift-open"><div class="to">إلى حبيبتي ونور عيني</div>'
+  +'<h2>دنيا <span class="heart">❤️</span></h2>'
+  +'<p>دروس عبد الرحمن — بتتحدّث أول ما يخلّص درس</p></div>';
+ if(useLink)h+='<div class="proof">💌 اللينك ده جالك من موبايل عبد الرحمن، والأرقام دي اللي عنده دلوقتي.</div>';
+ h+='<div class="gcards"><div class="gcard"><div class="n" data-count="'+today+'">0</div><div class="l">درس النهاردة</div></div>'
+  +'<div class="gcard"><div class="n" data-count="'+month+'">0</div><div class="l">درس الشهر ده</div></div></div>';
+ h+='<div class="lastline"><div class="k">آخر درس اتعلمه</div><div class="v">'+(last?esc(last.text):"لسه ما بدأش")+'</div>'
+  +(last&&last.ts?'<div class="t">'+fmtTime(last.ts)+'</div>':'')+'</div>';
+ if(showPrompt){
+  h+='<div class="reward"><h3>🎉 عبد الرحمن خلص '+milestone+' دروس النهاردة</h3>'
+   +'<p class="small muted">إديله مكافأة؟ اختاري واحدة أو اكتبي اللي انتي عايزاه.</p>'
+   +'<div class="chips" id="chips">'+REWARDS.map(r=>'<button class="chip" data-reward="'+esc(r)+'">'+esc(r)+'</button>').join("")+'</div>'
+   +'<input class="field" id="customReward" placeholder="أو اكتبي مكافأة تانية…">'
+   +'<button class="btn" id="giveReward">ابعتي المكافأة 🎁</button>'
+   +'<button class="btn ghost" id="laterReward">بعدين</button></div>';
+ } else if(rewardToday){
+  h+='<div class="reward"><h3>🎁 مكافأة النهاردة</h3><p>'+esc(reward.text)+'</p>'
+   +'<p class="small muted">وصلت لعبد الرحمن على موبايله.</p></div>';
+ }
+ h+='<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">'
+  +'<stop offset="0" stop-color="#f0a6bb"/><stop offset="1" stop-color="#e9c88a"/></linearGradient></defs></svg>';
+ h+='<div class="rings-title"><h3>تقدّم كل مادة</h3><div class="ln"></div></div><div class="rings">';
+ DATA.forEach(s=>{
+  let dn=0;
+  if(useLink){dn=unpackBits((linkData.d||{})[s.id]||"").filter(i=>i<s.lessons.length).length;}
+  else{dn=subjectDone(s.id);}
+  h+='<div class="ring">'+ringSvg(dn/s.lessons.length*100)+'<div class="rn">'+esc(s.name)+'</div>'
+   +'<div class="rc">خلص '+dn+' من '+s.lessons.length+'</div></div>';
+ });
+ h+='</div>';
+ h+='<div class="readonly-note">'+(useLink?"اللينك ده للقراءة بس — التعديل من موبايل عبد الرحمن.":"للقراءة بس — عبد الرحمن هو اللي بيعلّم الدروس.")+'</div>';
+ h+='<div class="thanks"><div class="big">شكراً ماما ❤️</div><div class="sm">عبد الرحمن بيذاكر عشانك.</div></div>';
+ return h;
+}
+/* ===== الإعدادات ===== */
+function settingsView(){
+ let h='<div class="top"><h1>إعدادات</h1></div>';
+ h+='<div class="panel"><h3>📲 ثبّت التطبيق</h3><p>خلّي الصفحة تطبيق على موبايلك تفتح من غير نت.</p>'
+  +'<button class="btn" id="installBtn">ثبّت التطبيق</button>'
+  +'<p class="small muted" id="installNote" style="margin-top:8px">لو الزرار مش شغال، من كروم: القائمة ⋮ ثم «إضافة إلى الشاشة الرئيسية».</p></div>';
+ h+='<div class="panel"><h3>🔗 لينك التقدّم لماما</h3><p>ابعت اللينك ده لماما على واتساب، هتشوف تقدّمك زي ما هو دلوقتي.</p>'
+  +'<button class="btn" id="shareBtn">شارك التقدم</button></div>';
+ h+='<div class="panel"><h3>💚 عدد الدروس</h3><p>'+TOTAL+' درس في '+DATA.length+' مواد.</p></div>';
+ h+='<div class="made">اتعمل بحب ❤️</div>';
+ return h;
+}
+function shareText(){
+ const last=lastLesson();
+ let t="عبد الرحمن خلص النهاردة "+countToday()+" دروس ✅\nالشهر ده: "+countMonth()+" درس\n";
+ DATA.forEach(s=>{const d=subjectDone(s.id);if(d>0)t+="• "+s.name+": "+d+" من "+s.lessons.length+"\n";});
+ if(last)t+="آخر درس: "+last.text+"\n";
+ t+="\nشوف التفاصيل: "+shareLink();
+ return t;
+}
+
+/* ===== حركة الأرقام ===== */
+function countUp(){
+ document.querySelectorAll("[data-count]").forEach(el=>{
+  const target=+el.getAttribute("data-count");if(!target){el.textContent="0";return;}
+  let n=0;const step=Math.max(1,Math.ceil(target/22));
+  const iv=setInterval(()=>{n+=step;if(n>=target){n=target;clearInterval(iv);}el.textContent=n;},34);
+ });
+}
+/* ===== قلوب طايرة ===== */
+function hearts(){
+ const box=document.getElementById("hearts");if(!box)return;
+ const g=["❤️","💗","🤍","💛"];
+ for(let i=0;i<9;i++){
+  const s=document.createElement("i");
+  s.textContent=g[i%g.length];
+  s.style.left=(4+Math.random()*92)+"%";
+  s.style.fontSize=(11+Math.random()*12)+"px";
+  s.style.animationDuration=(11+Math.random()*10)+"s";
+  s.style.animationDelay=(-Math.random()*12)+"s";
+  box.appendChild(s);
+ }
+}
+
+/* ===== التبديل بين الشاشات ===== */
+let tab = linkData ? "parent" : "student";
+function render(){
+ const app=document.getElementById("app");
+ if(tab==="student")app.innerHTML=studentView();
+ else if(tab==="parent")app.innerHTML=parentView();
+ else app.innerHTML=settingsView();
+ document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.getAttribute("data-tab")===tab));
+ if(tab==="parent")countUp();
+ window.scrollTo(0,0);
+}
+document.getElementById("tabs").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-tab]");if(!b)return;
+ tab=b.getAttribute("data-tab");render();
+});
+document.getElementById("app").addEventListener("click",e=>{
+ const sh=e.target.closest("[data-toggle]");
+ if(sh){const sec=sh.parentElement;sec.classList.toggle("open");return;}
+ const les=e.target.closest("[data-lesson]");
+ if(les){
+  const p=les.getAttribute("data-lesson").split(":");
+  const id=p[0],i=+p[1];
+  if(isDone(id,i))delete S.done[id+":"+i];else S.done[id+":"+i]=Date.now();
+  save();
+  les.classList.toggle("done");
+  const s=subjById(id);
+  const sec=les.closest(".subject");
+  const dn=subjectDone(id);
+  sec.querySelector(".scount").textContent="خلص "+dn+" من "+s.lessons.length;
+  sec.querySelector(".bar>i").style.width=(dn/s.lessons.length*100)+"%";
+  const st=document.querySelectorAll(".stat .n");
+  if(st.length>=2){st[0].textContent=countToday();st[1].textContent=countMonth();}
+  return;
+ }
+ const chip=e.target.closest("[data-reward]");
+ if(chip){
+  document.querySelectorAll("#chips .chip").forEach(c=>c.classList.remove("on"));
+  chip.classList.add("on");
+  const inp=document.getElementById("customReward");if(inp)inp.value="";
+  return;
+ }
+ if(e.target.id==="giveReward"){
+  const on=document.querySelector("#chips .chip.on");
+  const inp=document.getElementById("customReward");
+  const txt=(inp&&inp.value.trim())||(on?on.getAttribute("data-reward"):"");
+  if(!txt){alert("اختاري مكافأة الأول");return;}
+  S.rewards.push({text:txt,ts:Date.now()});
+  save();render();
+  return;
+ }
+ if(e.target.id==="laterReward"){
+  const d=dayKey(Date.now());S.seen[d]=S.seen[d]||{};
+  S.seen[d][countToday()>=5?5:3]=true;save();render();return;
+ }
+ if(e.target.id==="shareBtn"){
+  const url=shareLink();
+  const txt="عبد الرحمن خلص النهاردة "+countToday()+" دروس ✅\nالشهر ده: "+countMonth()+" درس\n\nشوف التفاصيل: "+url;
+  window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");
+  return;
+ }
+ if(e.target.id==="installBtn"){
+  if(window.__deferredPrompt){window.__deferredPrompt.prompt();window.__deferredPrompt=null;}
+  else alert("افتح الصفحة من كروم واختار ⋮ ثم «إضافة إلى الشاشة الرئيسية».");
+  return;
+ }
+});
+
+/* ===== البداية ===== */
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__deferredPrompt=e;});
+linkData=readHash();
+if(linkData){tab="parent";}
+hearts();
+render();
+if(!linkData){
+ const w=document.createElement("div");
+ w.className="welcome";
+ w.innerHTML='<div><div class="w1">مرحبا</div><div class="w2">دنيا ❤️</div></div>';
+ document.body.appendChild(w);
+ setTimeout(()=>w.remove(),3100);
+}
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
+</script>
+</body>
+</html>
