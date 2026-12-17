@@ -558,7 +558,7 @@ function render(silent){
  if(tab==="parent"){showWelcome();countUp(silent);startPoll();}
  if(!silent)window.scrollTo(0,0);
 }
-let pushT=null,lastSync=0,pollT=null;
+var pushT=null,lastSync=0,pollT=null;
 function pushState(){
  if(!SYNC||!SKEY)return;
  clearTimeout(pushT);
