@@ -528,7 +528,7 @@ function render(){
  else if(tab==="parent")app.innerHTML=parentView();
  else app.innerHTML=settingsView();
  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.getAttribute("data-tab")===tab));
- if(tab==="parent")countUp();
+ if(tab==="parent"){showWelcome();countUp();}
  window.scrollTo(0,0);
 }
 document.getElementById("tabs").addEventListener("click",e=>{
@@ -593,7 +593,8 @@ linkData=readHash();
 if(linkData){tab="parent";}
 hearts();
 render();
-if(!linkData){
+function showWelcome(){
+ if(window.__welcomed)return; window.__welcomed=true;
  const w=document.createElement("div");
  w.className="welcome";
  w.innerHTML='<div><div class="w1">مرحبا</div><div class="w2">دنيا ❤️</div></div>';
