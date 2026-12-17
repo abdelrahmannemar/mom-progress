@@ -355,9 +355,10 @@ const DATA = [
 const REWARDS = ["بيبسي وشيبسي","كارت فكة ٥ جنيه","كارت فكة ١٠ جنيه","كشري أو ساندوتش من بره","خروجة (سينما أو قهوة أو مول)","ساعة موبايل زيادة","فيلم أو ماتش مع بعض","حاجة من نون في حدود مبلغ"];
 const KEY="mom_progress_v1";
 const SYNC="https://mom-progress-sync.abdoharidy876.workers.dev";
-const DEFAULT_KEY="1e9c7384c7cb644ad18048e5";
-let SKEY=(function(){try{return localStorage.getItem("mom_key")||DEFAULT_KEY}catch(e){return DEFAULT_KEY}})();
-try{localStorage.setItem("mom_key",SKEY)}catch(e){}
+function hex(n){const a=new Uint8Array(n);if(window.crypto&&crypto.getRandomValues){crypto.getRandomValues(a)}else{for(let i=0;i<n;i++)a[i]=Math.floor(Math.random()*256)}let s="";for(let i=0;i<n;i++)s+=a[i].toString(16).padStart(2,"0");return s;}
+let CRED=null;
+try{const s=localStorage.getItem("mom_creds");if(s)CRED=JSON.parse(s)}catch(e){}
+function saveCred(c){CRED=c;try{localStorage.setItem("mom_creds",JSON.stringify(c))}catch(e){}}
 let remote=null,syncOK=false;
 function cntDay(d){const k=dayKey(Date.now());return Object.values(d).filter(t=>dayKey(t)===k).length;}
 function cntMonth(d){const k=monthKey(Date.now());return Object.values(d).filter(t=>monthKey(t)===k).length;}
@@ -392,7 +393,9 @@ function unpackBits(str){try{const bin=atob(String(str).replace(/-/g,"+").replac
  for(let i=0;i<bin.length*8;i++)if(bin.charCodeAt(i>>3)&(1<<(i&7)))out.push(i);return out;}catch(e){return [];}}
 function shareLink(){const last=lastLesson();const d={};DATA.forEach(s=>d[s.id]=packBits(s.id));
  const p={v:1,t:countToday(),m:countMonth(),l:last?last.text:"",lt:last?last.ts:0,d:d};
- return location.origin+location.pathname+"#p="+b64e(JSON.stringify(p))+"&k="+SKEY;}
+ let u=location.origin+location.pathname+"#p="+b64e(JSON.stringify(p));
+ if(CRED&&CRED.d&&CRED.v)u+="&d="+CRED.d+"&v="+CRED.v;
+ return u;}
 function readHash(){
  const h=location.hash.slice(1);
  if(!h)return null;
@@ -438,7 +441,13 @@ function ringSvg(pct){
   +'<circle cx="32" cy="32" r="'+r+'" fill="none" stroke="url(#g1)" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+off+'" transform="rotate(-90 32 32)"/>'
   +'<text x="32" y="37" text-anchor="middle" font-size="14" font-weight="700" fill="#e9c88a">'+Math.round(pct)+'%</text></svg>';
 }
+function momLink(){return location.origin+location.pathname.replace(/index\.html$/,"")+"mom.html"+(CRED&&CRED.d?"#d="+CRED.d+"&v="+CRED.v:"");}
 function parentView(){
+ if(!CRED||!CRED.v){
+  return '<div class="gift-open"><div class="to">إلى حبيبتي ونور عيني</div><h2>دنيا <span class="heart">❤️</span></h2><p>دروس عبد الرحمن</p></div>'
+   +'<div class="panel"><h3>محتاجة اللينك</h3><p>افتحي اللينك اللي عبد الرحمن بعتهولك على واتساب مرة واحدة، وبعد كده الصفحة دي هتشتغل لوحدها على طول.</p></div>'
+   +'<div class="thanks"><div class="big">شكراً ماما ❤️</div></div>';
+ }
  const useRemote=!!remote;
  const useLink=!useRemote&&!!linkData;
  const dsrc=useRemote?remote.done:null;
@@ -510,8 +519,10 @@ function settingsView(){
  h+='<div class="panel"><h3>📲 ثبّت التطبيق</h3><p>خلّي الصفحة تطبيق على موبايلك تفتح من غير نت.</p>'
   +'<button class="btn" id="installBtn">ثبّت التطبيق</button>'
   +'<p class="small muted" id="installNote" style="margin-top:8px">لو الزرار مش شغال، من كروم: القائمة ⋮ ثم «إضافة إلى الشاشة الرئيسية».</p></div>';
- h+='<div class="panel"><h3>🔗 لينك التقدّم لماما</h3><p>ابعت اللينك ده لماما على واتساب، هتشوف تقدّمك زي ما هو دلوقتي.</p>'
-  +'<button class="btn" id="shareBtn">شارك التقدم</button></div>';
+ h+='<div class="panel"><h3>🔗 لينك ماما</h3><p>ابعت اللينك ده لماما على واتساب مرة واحدة. اللينك ده بيقرا بس، ومش بيقدر يعدّل حاجة.</p>'
+  +'<button class="btn" id="shareBtn">شارك التقدم</button>'
+  +'<button class="btn ghost" id="momLinkBtn">افتح صفحة ماما</button>'
+  +'<button class="btn ghost" id="rotateBtn">غيّر لينك ماما (يلغي القديم)</button></div>';
  h+='<div class="panel"><h3>💚 عدد الدروس</h3><p>'+TOTAL+' درس في '+DATA.length+' مواد.</p></div>';
  h+='<div class="made">اتعمل بحب ❤️</div>';
  return h;
@@ -562,19 +573,27 @@ function render(silent){
 }
 var pushT=null,lastSync=0,pollT=null;
 function pushState(){
- if(!SYNC||!SKEY)return;
+ if(!SYNC||!CRED||!CRED.d||!CRED.w)return;
  clearTimeout(pushT);
  pushT=setTimeout(function(){
   try{
-   fetch(SYNC+"?k="+SKEY,{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({done:S.done,rewards:S.rewards,updated:Date.now()})}).catch(function(){});
+   let u=SYNC+"/?d="+CRED.d+"&w="+CRED.w+(CRED.init?"&init="+CRED.v:"");
+   fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({done:S.done,rewards:S.rewards,updated:Date.now()})})
+    .then(function(r){ if(r.ok&&CRED.init){CRED.init=false;saveCred(CRED);} }).catch(function(){});
   }catch(e){}
  },800);
 }
+function rotateViewer(){
+ if(!CRED||!CRED.w)return null;
+ const nv=hex(10);
+ return fetch(SYNC+"/?d="+CRED.d+"&w="+CRED.w+"&nv="+nv,{method:"POST"})
+  .then(function(r){ if(!r.ok)return null; CRED.v=nv; saveCred(CRED); return nv; }).catch(function(){return null});
+}
 async function pullState(){
- if(!SYNC||!SKEY||!navigator.onLine)return;
+ if(!SYNC||!CRED||!CRED.d||!CRED.v||!navigator.onLine)return;
  try{
-  const r=await fetch(SYNC+"?k="+SKEY,{cache:"no-store"});
+  const r=await fetch(SYNC+"/?d="+CRED.d+"&v="+CRED.v,{cache:"no-store"});
   if(!r.ok){syncOK=false;if(tab==="parent")render(true);return;}
   syncOK=true;
   const o=await r.json();
@@ -635,9 +654,20 @@ document.getElementById("app").addEventListener("click",e=>{
   S.seen[d][countToday()>=5?5:3]=true;save();render();return;
  }
  if(e.target.id==="shareBtn"){
-  const url=shareLink();
+  const url=momLink();
   const txt="عبد الرحمن خلص النهاردة "+countToday()+" دروس ✅\nالشهر ده: "+countMonth()+" درس\n\nشوف التفاصيل: "+url;
   window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");
+  return;
+ }
+ if(e.target.id==="momLinkBtn"){window.open(momLink(),"_blank");return;}
+ if(e.target.id==="rotateBtn"){
+  if(!confirm("لو غيّرت اللينك، اللينك القديم بتاع ماما هيبطّل يشتغل. نكمل؟"))return;
+  rotateViewer().then(function(nv){
+   if(!nv){alert("مش قادر أغيّره دلوقتي، جرّب تاني وانت متصل بالنت.");return;}
+   const txt="لينك جديد لماما: "+momLink();
+   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(momLink());}
+   window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");
+  });
   return;
  }
  if(e.target.id==="installBtn"){
@@ -651,10 +681,13 @@ document.getElementById("app").addEventListener("click",e=>{
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__deferredPrompt=e;});
 const _h=readHash();
 linkData=_h&&_h.p?_h.p:null;
-if(_h&&_h.k){SKEY=_h.k;try{localStorage.setItem("mom_key",SKEY)}catch(e){}}
 const forceMom=/[?&]mom=1/.test(location.search)||!!(_h&&_h.mom);
 tab=(forceMom||linkData)?"parent":"student";
 if(forceMom||linkData){document.body.classList.add("mom-only");}
+if(_h&&_h.d&&_h.v&&/^[a-z0-9]{16,40}$/.test(_h.d)){saveCred({d:_h.d,v:_h.v,w:(CRED&&CRED.w)||null});}
+if(!CRED||!CRED.d){
+ if(!forceMom&&!linkData){saveCred({d:hex(8),w:hex(24),v:hex(10),init:true});}
+}
 hearts();
 render();
 if(tab==="student")pushState();
