@@ -352,6 +352,15 @@ const DATA = [
 ];
 const REWARDS = ["بيبسي وشيبسي","كارت فكة ٥ جنيه","كارت فكة ١٠ جنيه","كشري أو ساندوتش من بره","خروجة (سينما أو قهوة أو مول)","ساعة موبايل زيادة","فيلم أو ماتش مع بعض","حاجة من نون في حدود مبلغ"];
 const KEY="mom_progress_v1";
+const SYNC="https://mom-progress-sync.abdoharidy876.workers.dev";
+const DEFAULT_KEY="1e9c7384c7cb644ad18048e5";
+let SKEY=(function(){try{return localStorage.getItem("mom_key")||DEFAULT_KEY}catch(e){return DEFAULT_KEY}})();
+try{localStorage.setItem("mom_key",SKEY)}catch(e){}
+let remote=null;
+function cntDay(d){const k=dayKey(Date.now());return Object.values(d).filter(t=>dayKey(t)===k).length;}
+function cntMonth(d){const k=monthKey(Date.now());return Object.values(d).filter(t=>monthKey(t)===k).length;}
+function lastOf(d){let b=null;for(const k in d){if(!b||d[k]>d[b])b=k;}if(!b)return null;const p=b.split(":"),s=subjById(p[0]);if(!s)return null;return {text:s.name+" — "+s.lessons[+p[1]],ts:d[b]};}
+
 const TOTAL=DATA.reduce((a,s)=>a+s.lessons.length,0);
 let S={done:{},rewards:[],seen:{}};
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
@@ -381,9 +390,20 @@ function unpackBits(str){try{const bin=atob(String(str).replace(/-/g,"+").replac
  for(let i=0;i<bin.length*8;i++)if(bin.charCodeAt(i>>3)&(1<<(i&7)))out.push(i);return out;}catch(e){return [];}}
 function shareLink(){const last=lastLesson();const d={};DATA.forEach(s=>d[s.id]=packBits(s.id));
  const p={v:1,t:countToday(),m:countMonth(),l:last?last.text:"",lt:last?last.ts:0,d:d};
- return location.origin+location.pathname+"#p="+b64e(JSON.stringify(p));}
-function readHash(){const m=location.hash.match(/[#&]p=([^&]+)/);if(!m)return null;
- try{return JSON.parse(b64d(m[1]));}catch(e){return null;}}
+ return location.origin+location.pathname+"#p="+b64e(JSON.stringify(p))+"&k="+SKEY;}
+function readHash(){
+ const h=location.hash.slice(1);
+ if(!h)return null;
+ const out={};
+ h.split("&").forEach(function(part){
+  const i=part.indexOf("=");if(i<0)return;
+  const k=part.slice(0,i),v=part.slice(i+1);
+  if(k==="p"){try{out.p=JSON.parse(b64d(v))}catch(e){}}
+  else if(k==="k"){out.k=v}
+  else if(k==="mom"){out.mom=v==="1"}
+ });
+ return out;
+}
 /* ===== شاشة الطالب ===== */
 function studentView(){
  const today=countToday(),month=countMonth();
@@ -417,10 +437,12 @@ function ringSvg(pct){
   +'<text x="32" y="37" text-anchor="middle" font-size="14" font-weight="700" fill="#e9c88a">'+Math.round(pct)+'%</text></svg>';
 }
 function parentView(){
- const useLink=!!linkData;
- const today=useLink?(linkData.t||0):countToday();
- const month=useLink?(linkData.m||0):countMonth();
- const last=useLink?(linkData.l?{text:linkData.l,ts:linkData.lt}:null):lastLesson();
+ const useRemote=!!remote;
+ const useLink=!useRemote&&!!linkData;
+ const dsrc=useRemote?remote.done:null;
+ const today=useRemote?cntDay(dsrc):(useLink?(linkData.t||0):countToday());
+ const month=useRemote?cntMonth(dsrc):(useLink?(linkData.m||0):countMonth());
+ const last=useRemote?lastOf(dsrc):(useLink?(linkData.l?{text:linkData.l,ts:linkData.lt}:null):lastLesson());
  const reward=S.rewards.length?S.rewards[S.rewards.length-1]:null;
  const milestone=today>=5?5:(today>=3?3:0);
  const rewardToday=reward&&dayKey(reward.ts)===dayKey(Date.now());
@@ -429,6 +451,7 @@ function parentView(){
  let h='<div class="gift-open"><div class="to">إلى حبيبتي ونور عيني</div>'
   +'<h2>دنيا <span class="heart">❤️</span></h2>'
   +'<p>دروس عبد الرحمن — بتتحدّث أول ما يخلّص درس</p></div>';
+ h+='<div class="live'+(useRemote?' on':'')+'"><span class="dot"></span>'+(useRemote?'بيتحدّث لحظيًا':'لقطة — مش متصل دلوقتي')+'</div>';
  if(useLink)h+='<div class="proof">💌 اللينك ده جالك من موبايل عبد الرحمن، والأرقام دي اللي عنده دلوقتي.</div>';
  h+='<div class="gcards"><div class="gcard"><div class="n" data-count="'+today+'">0</div><div class="l">درس النهاردة</div></div>'
   +'<div class="gcard"><div class="n" data-count="'+month+'">0</div><div class="l">درس الشهر ده</div></div></div>';
@@ -450,7 +473,8 @@ function parentView(){
  h+='<div class="rings-title"><h3>تقدّم كل مادة</h3><div class="ln"></div></div><div class="rings">';
  DATA.forEach(s=>{
   let dn=0;
-  if(useLink){dn=unpackBits((linkData.d||{})[s.id]||"").filter(i=>i<s.lessons.length).length;}
+  if(useRemote){dn=Object.keys(dsrc).filter(x=>x.indexOf(s.id+":")===0).length;}
+  else if(useLink){dn=unpackBits((linkData.d||{})[s.id]||"").filter(i=>i<s.lessons.length).length;}
   else{dn=subjectDone(s.id);}
   h+='<div class="ring">'+ringSvg(dn/s.lessons.length*100)+'<div class="rn">'+esc(s.name)+'</div>'
    +'<div class="rc">خلص '+dn+' من '+s.lessons.length+'</div></div>';
@@ -459,14 +483,15 @@ function parentView(){
 
  h+='<div class="rings-title"><h3>كل الدروس</h3><div class="ln"></div></div>';
  DATA.forEach(s=>{
-  let dn, doneArr;
-  if(useLink){doneArr=unpackBits((linkData.d||{})[s.id]||"");dn=doneArr.filter(i=>i<s.lessons.length).length;}
-  else{dn=subjectDone(s.id);doneArr=null;}
+  let dn, doneArr=null;
+  if(useRemote){dn=Object.keys(dsrc).filter(x=>x.indexOf(s.id+":")===0).length;}
+  else if(useLink){doneArr=unpackBits((linkData.d||{})[s.id]||"");dn=doneArr.filter(i=>i<s.lessons.length).length;}
+  else{dn=subjectDone(s.id);}
   h+='<section class="subject"><div class="shead" data-toggle="'+s.id+'"><div class="sname">'+esc(s.name)+'</div>'
    +'<div class="scount">خلص '+dn+' من '+s.lessons.length+'</div><div class="chev">▼</div></div>'
    +'<div class="bar"><i style="width:'+(dn/s.lessons.length*100)+'%"></i></div><div class="lessons">';
   s.lessons.forEach((l,i)=>{
-   const done = useLink ? doneArr.indexOf(i)>=0 : isDone(s.id,i);
+   const done = useRemote ? !!dsrc[s.id+":"+i] : (useLink ? doneArr.indexOf(i)>=0 : isDone(s.id,i));
    h+='<div class="lesson'+(done?" done":"")+'" data-ro="1"><div class="tick">✓</div>'
     +'<div class="idx">'+(i+1)+'</div><div class="txt">'+esc(l)+'</div></div>';
   });
@@ -498,9 +523,10 @@ function shareText(){
 }
 
 /* ===== حركة الأرقام ===== */
-function countUp(){
+function countUp(instant){
  document.querySelectorAll("[data-count]").forEach(el=>{
-  const target=+el.getAttribute("data-count");if(!target){el.textContent="0";return;}
+  const target=+el.getAttribute("data-count");if(instant){el.textContent=target;return;}
+  if(!target){el.textContent="0";return;}
   let n=0;const step=Math.max(1,Math.ceil(target/22));
   const iv=setInterval(()=>{n+=step;if(n>=target){n=target;clearInterval(iv);}el.textContent=n;},34);
  });
@@ -522,14 +548,44 @@ function hearts(){
 
 /* ===== التبديل بين الشاشات ===== */
 let tab = linkData ? "parent" : "student";
-function render(){
+function render(silent){
  const app=document.getElementById("app");
  if(tab==="student")app.innerHTML=studentView();
  else if(tab==="parent")app.innerHTML=parentView();
  else app.innerHTML=settingsView();
  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.getAttribute("data-tab")===tab));
- if(tab==="parent"){showWelcome();countUp();}
- window.scrollTo(0,0);
+ if(tab==="parent"){showWelcome();countUp(silent);startPoll();}
+ if(!silent)window.scrollTo(0,0);
+}
+let pushT=null,lastSync=0,pollT=null;
+function pushState(){
+ if(!SYNC||!SKEY)return;
+ clearTimeout(pushT);
+ pushT=setTimeout(function(){
+  try{
+   fetch(SYNC+"?k="+SKEY,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({done:S.done,rewards:S.rewards,updated:Date.now()})}).catch(function(){});
+  }catch(e){}
+ },800);
+}
+async function pullState(){
+ if(!SYNC||!SKEY||!navigator.onLine)return;
+ try{
+  const r=await fetch(SYNC+"?k="+SKEY,{cache:"no-store"});
+  if(!r.ok)return;
+  const o=await r.json();
+  if(!o||o.empty||!o.done)return;
+  const stamp=o.updated||0;
+  if(stamp<=lastSync)return;
+  lastSync=stamp;
+  remote={done:o.done,rewards:o.rewards||[]};
+  if(tab==="parent")render(true);
+ }catch(e){}
+}
+function startPoll(){
+ pullState();
+ if(pollT)return;
+ pollT=setInterval(function(){ if(document.visibilityState==="visible")pullState(); },5000);
 }
 document.getElementById("tabs").addEventListener("click",e=>{
  const b=e.target.closest("button[data-tab]");if(!b)return;
@@ -543,7 +599,7 @@ document.getElementById("app").addEventListener("click",e=>{
   const p=les.getAttribute("data-lesson").split(":");
   const id=p[0],i=+p[1];
   if(isDone(id,i))delete S.done[id+":"+i];else S.done[id+":"+i]=Date.now();
-  save();
+  save();pushState();
   les.classList.toggle("done");
   const s=subjById(id);
   const sec=les.closest(".subject");
@@ -567,7 +623,7 @@ document.getElementById("app").addEventListener("click",e=>{
   const txt=(inp&&inp.value.trim())||(on?on.getAttribute("data-reward"):"");
   if(!txt){alert("اختاري مكافأة الأول");return;}
   S.rewards.push({text:txt,ts:Date.now()});
-  save();render();
+  save();pushState();render();
   return;
  }
  if(e.target.id==="laterReward"){
@@ -589,10 +645,14 @@ document.getElementById("app").addEventListener("click",e=>{
 
 /* ===== البداية ===== */
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__deferredPrompt=e;});
-linkData=readHash();
-if(linkData){tab="parent";}
+const _h=readHash();
+linkData=_h&&_h.p?_h.p:null;
+if(_h&&_h.k){SKEY=_h.k;try{localStorage.setItem("mom_key",SKEY)}catch(e){}}
+const forceMom=/[?&]mom=1/.test(location.search)||!!(_h&&_h.mom);
+tab=(forceMom||linkData)?"parent":"student";
 hearts();
 render();
+if(tab==="student")pushState();
 function showWelcome(){
  if(window.__welcomed)return; window.__welcomed=true;
  const w=document.createElement("div");
