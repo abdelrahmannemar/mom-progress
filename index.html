@@ -404,7 +404,8 @@ function readHash(){
   const i=part.indexOf("=");if(i<0)return;
   const k=part.slice(0,i),v=part.slice(i+1);
   if(k==="p"){try{out.p=JSON.parse(b64d(v))}catch(e){}}
-  else if(k==="k"){out.k=v}
+  else if(k==="d"){out.d=v}
+  else if(k==="v"){out.v=v}
   else if(k==="mom"){out.mom=v==="1"}
  });
  return out;
