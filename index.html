@@ -598,9 +598,9 @@ function notifUI(){
  const st=notifState();
  let h='';
  if(st==="default"){
-  h='<button class="install" id="enableNotif" style="border-color:rgba(61,220,132,.5);background:linear-gradient(120deg,rgba(61,220,132,.16),rgba(233,200,138,.08))">🔔 فعّل الإشعارات</button>';
+  h='<button class="install" id="enableNotif" style="border-color:rgba(61,220,132,.5);background:linear-gradient(120deg,rgba(61,220,132,.16),rgba(233,200,138,.08))"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5a6 6 0 0 1 12 0c0 4 1.4 5.5 1.4 5.5H4.6S6 13.5 6 9.5z"/><path d="M10 18.5a2 2 0 0 0 4 0"/></svg> فعّل الإشعارات</button>';
  } else if(st==="denied"){
-  h='<div class="live" style="margin-bottom:14px">🔕 الإشعارات مقفولة من إعدادات المتصفح — التقدّم بيتحدّث عادي</div>';
+  h='<div class="live" style="margin-bottom:14px">الإشعارات مقفولة من إعدادات المتصفح — التقدّم بيتحدّث عادي</div>';
  }
  const list=(S.notifs||[]).slice(0,6);
  if(list.length){
@@ -640,7 +640,7 @@ function noteNewLessons(prev,next){
 function isStandalone(){return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true;}
 function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent);}
 function isInApp(){return /(FBAN|FBAV|Instagram|Line|WhatsApp|Twitter|MicroMessenger|Snapchat)/i.test(navigator.userAgent);}
-function installHTML(){return (isStandalone()||window.__installed)?"":'<button class="install" id="installBtn">⬇️ نزّل التطبيق</button>';}
+function installHTML(){return (isStandalone()||window.__installed)?"":'<button class="install" id="installBtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 18.5h15"/></svg> نزّل التطبيق</button>';}
 function showInstallSheet(mode){
  const old=document.getElementById("sheetWrap"); if(old)old.remove();
  const ios=mode==="ios";
