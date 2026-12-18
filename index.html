@@ -790,10 +790,11 @@ document.getElementById("app").addEventListener("click",e=>{
  if(e.target.id==="enableNotif"){
   if(notifState()==="granted")return;
   try{
-   const r=await Notification.requestPermission();
-   if(r==="granted"){fireNotif("الإشعارات شغالة — هتعرفي أول ما عبدو يخلص درس");}
-  }catch(err){}
-  render(true);
+   Notification.requestPermission().then(function(r){
+    if(r==="granted"){fireNotif("الإشعارات شغالة — هتعرفي أول ما عبدو يخلص درس");}
+    render(true);
+   });
+  }catch(err){render(true);}
   return;
  }
  if(e.target.id==="sheetClose"){const s=document.getElementById("sheetWrap");if(s)s.remove();return;}
