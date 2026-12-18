@@ -369,6 +369,7 @@ const DATA = [
 const REWARDS = ["بيبسي وشيبسي","كارت فكة ٥ جنيه","كارت فكة ١٠ جنيه","كشري أو ساندوتش من بره","خروجة (سينما أو قهوة أو مول)","ساعة موبايل زيادة","فيلم أو ماتش مع بعض","حاجة من نون في حدود مبلغ"];
 const KEY="mom_progress_v1";
 const SYNC="https://mom-progress-sync.abdoharidy876.workers.dev";
+const VAPID_PUBLIC="BGpqluM1OrJGl2oqWAJUMjGQDgzuZdhU-yjzfyRVhz4nRp1-ujEOZXTh98LOcwG2FDD6Bn5C6Cq0P0Gki4REXHw";
 function hex(n){const a=new Uint8Array(n);if(window.crypto&&crypto.getRandomValues){crypto.getRandomValues(a)}else{for(let i=0;i<n;i++)a[i]=Math.floor(Math.random()*256)}let s="";for(let i=0;i<n;i++)s+=a[i].toString(16).padStart(2,"0");return s;}
 let CRED=null;
 try{const s=localStorage.getItem("mom_creds");if(s)CRED=JSON.parse(s)}catch(e){}
@@ -563,9 +564,18 @@ function settingsView(){
   +'<button class="btn ghost" id="waMom">ابعته على واتساب</button>'
   +'<button class="btn ghost" id="rotateBtn">غيّر اللينك (يلغي القديم)</button>'
   +'<p class="small muted" id="copyNote" style="margin-top:8px"></p></div>';
+ h+='<div class="panel"><h3>🔔 إشعارات ماما</h3><p id="subInfo">بتحمّل…</p><p class="small muted">لما تخلّص درس، الإشعار بيروح لموبايل ماما حتى لو صفحتها مقفولة.</p></div>';
  h+='<div class="panel"><h3>💚 عدد الدروس</h3><p>'+TOTAL+' درس في '+DATA.length+' مواد.</p></div>';
  h+='<div class="made">اتعمل بحب ❤️</div>';
  return h;
+}
+function refreshSubInfo(){
+ const el=document.getElementById("subInfo");if(!el)return;
+ if(!CRED||!CRED.d||!CRED.v){el.textContent="افتح صفحة ماما مرة واحدة من موبايلها الأول.";return;}
+ fetch(SYNC+"/?d="+CRED.d+"&v="+CRED.v,{cache:"no-store"}).then(function(r){return r.json();}).then(function(o){
+  const n=(o&&o.subCount)||0;
+  el.textContent=n?("متوصّلة على "+n+" جهاز ✅"):"لسه ما فعّلتش الإشعارات — افتح لينك ماما على موبايلها ودوس «فعّل الإشعارات».";
+ }).catch(function(){el.textContent="مش قادر أتأكد دلوقتي — جرّب تاني وانت متصل.";});
 }
 function shareText(){
  const last=lastLesson();
@@ -600,17 +610,69 @@ function hearts(){
  }
 }
 
-function notifSupported(){return ("Notification" in window);}
-function notifState(){try{return notifSupported()?Notification.permission:"no"}catch(e){return "no"}}
+/* ===== إشعارات حقيقية على موبايل ماما (Web Push) ===== */
+let pushBusy=false,pushMsg="",pushBad="";
+function pushSupported(){try{return ("serviceWorker" in navigator)&&("PushManager" in window)&&("Notification" in window);}catch(e){return false;}}
+function notifState(){try{return ("Notification" in window)?Notification.permission:"no";}catch(e){return "no";}}
+function urlB64ToU8(v){v=String(v).replace(/-/g,"+").replace(/_/g,"/");while(v.length%4)v+="=";const bin=atob(v);const out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out;}
+function subJSON(sub){
+ try{if(sub.toJSON)return sub.toJSON();}catch(e){}
+ function k(n){try{const v=sub.getKey(n);if(!v)return "";const b=new Uint8Array(v);let s="";for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}catch(e){return "";}}
+ return {endpoint:sub.endpoint,keys:{p256dh:k("p256dh"),auth:k("auth")}};
+}
+function postSub(sub){
+ if(!CRED||!CRED.d||!CRED.v)return Promise.resolve(null);
+ try{
+  return fetch(SYNC+"/?d="+CRED.d+"&v="+CRED.v+"&sub=1",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(subJSON(sub))}).then(function(r){return r.json();}).catch(function(){return null;});
+ }catch(e){return Promise.resolve(null);}
+}
+function syncPushSub(){
+ if(!pushSupported()||notifState()!=="granted")return;
+ if(!CRED||!CRED.d||!CRED.v)return;
+ navigator.serviceWorker.ready.then(function(reg){
+  return reg.pushManager.getSubscription().then(function(sub){
+   if(sub)return postSub(sub);
+   return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToU8(VAPID_PUBLIC)}).then(postSub).catch(function(){return null;});
+  });
+ }).catch(function(){});
+}
+async function enablePush(){
+ if(pushBusy)return;
+ pushBusy=true;pushMsg="";pushBad="";
+ try{
+  if(isIOS()&&!isStandalone()){
+   pushBad="ios-home";pushBusy=false;render(true);return;
+  }
+  const perm=await Notification.requestPermission();
+  if(perm!=="granted"){pushBad=(perm==="denied"?"denied":"not-now");pushBusy=false;render(true);return;}
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToU8(VAPID_PUBLIC)});
+  const r=await postSub(sub);
+  if(r&&r.ok){pushMsg="تم ✅";}else{pushBad="save";}
+ }catch(e){pushBad=String((e&&e.name)||e||"err");}
+ pushBusy=false;render(true);
+}
 function notifUI(){
  const st=notifState();
  let h='';
- if(st==="default"){
-  h='<button class="install" id="enableNotif" style="border-color:rgba(61,220,132,.5);background:linear-gradient(120deg,rgba(61,220,132,.16),rgba(233,200,138,.08))"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5a6 6 0 0 1 12 0c0 4 1.4 5.5 1.4 5.5H4.6S6 13.5 6 9.5z"/><path d="M10 18.5a2 2 0 0 0 4 0"/></svg> فعّل الإشعارات</button>';
+ if(!pushSupported()){
+  h='<div class="live" style="margin-bottom:14px">الإشعارات مش مدعومة في المتصفح ده — التقدّم بيتحدّث عادي</div>';
+ } else if(st==="granted"){
+  h='<div class="live on" style="margin-bottom:14px"><span class="dot"></span>الإشعارات مفعّلة — هتوصلك حتى لو الصفحة مقفولة</div>';
  } else if(st==="denied"){
   h='<div class="live" style="margin-bottom:14px">الإشعارات مقفولة من إعدادات المتصفح — التقدّم بيتحدّث عادي</div>';
+ } else {
+  h='<button class="install" id="enableNotif" style="border-color:rgba(61,220,132,.5);background:linear-gradient(120deg,rgba(61,220,132,.16),rgba(233,200,138,.08))"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5a6 6 0 0 1 12 0c0 4 1.4 5.5 1.4 5.5H4.6S6 13.5 6 9.5z"/><path d="M10 18.5a2 2 0 0 0 4 0"/></svg> '+(pushBusy?"بيفعّل…":"فعّل الإشعارات")+'</button>';
+  if(pushBad==="ios-home"){
+   h+='<div class="small muted" style="margin:8px 0 14px;line-height:1.7">على الآيفون: اضغطي <b>«نزّل التطبيق»</b> تحت وثبّتي الصفحة على الشاشة الرئيسية، وبعدها افتحيها من الأيقونة ودوسي «فعّل الإشعارات».</div>';
+  } else if(pushBad==="denied"){
+   h+='<div class="small muted" style="margin:8px 0 14px">الإشعارات مرفوضة — تقدري تفتحيها من إعدادات المتصفح.</div>';
+  } else if(pushBad){
+   h+='<div class="small muted" style="margin:8px 0 14px">مش قادر أفعّلها دلوقتي — جرّبي تاني.</div>';
+  }
  }
- const list=(S.notifs||[]).slice(0,6);
+ const list=(((remote&&remote.notifs)||S.notifs||[])).slice(0,6);
  if(list.length){
   h+='<div class="panel" style="padding:14px"><h3 style="font-size:15px;color:var(--gold);margin-bottom:8px">آخر الإشعارات</h3>';
   list.forEach(function(n){
@@ -623,30 +685,9 @@ function notifUI(){
  return h;
 }
 function fmtShort(ts){const d=new Date(ts);const hh=d.getHours(),mm=("0"+d.getMinutes()).slice(-2);return (hh<12?(hh||12):hh-12)+":"+mm+" "+(hh<12?"ص":"م");}
-function fireNotif(text){
- try{
-  if(notifState()==="granted"){
-   const n=new Notification("دروسي — عبد الرحمن",{body:text,icon:"icon-192.png",badge:"icon-192.png",tag:"lesson",renotify:true});
-   n.onclick=function(){window.focus();n.close();};
-  }
- }catch(e){}
-}
 function noteNewLessons(prev,next){
- let added=[];
- for(const k in next){ if(!prev[k]){
-  const p=k.split(":"),s=subjById(p[0]);
-  if(s)added.push({key:k,text:s.name+" — "+s.lessons[+p[1]]});
- }}
- if(!added.length)return false;
- S.notifs=S.notifs||[];
- const known={}; S.notifs.forEach(function(n){known[n.k]=1;});
- added=added.filter(function(a){return !known[a.key]});
- if(!added.length)return false;
- added.forEach(function(a){S.notifs.unshift({k:a.key,t:"عبدو خلص درس: "+a.text,ts:Date.now()});});
- S.notifs=S.notifs.slice(0,50);
- save();
- added.forEach(function(a){fireNotif("عبدو خلص درس: "+a.text);});
- return true;
+ /* بقى الوركر هو اللي بيسجّل ويبعت الإشعار، الدالة دي للتوافق بس */
+ return false;
 }
 function isStandalone(){return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true;}
 function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent);}
@@ -693,20 +734,23 @@ function render(silent){
  else if(tab==="parent")app.innerHTML=parentView();
  else app.innerHTML=settingsView();
  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.getAttribute("data-tab")===tab));
+ if(tab==="settings")refreshSubInfo();
  if(tab==="parent"){showWelcome();countUp(silent);startPoll();}
  if(!silent)window.scrollTo(0,0);
 }
-var pushT=null,lastSync=0,pollT=null;
-function pushState(){
+var pushT=null,lastSync=0,pollT=null,pendingNew=[];
+function pushState(newLessons){
+ if(newLessons&&newLessons.length)pendingNew=pendingNew.concat(newLessons);
  if(!SYNC||!CRED||!CRED.d||!CRED.w)return;
  clearTimeout(pushT);
  pushT=setTimeout(function(){
+  const fresh=pendingNew.slice();pendingNew=[];
   try{
    let u=SYNC+"/?d="+CRED.d+"&w="+CRED.w+(CRED.init?"&init="+CRED.v:"");
    fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({done:S.done,rewards:S.rewards,updated:Date.now()})})
-    .then(function(r){ if(r.ok&&CRED.init){CRED.init=false;saveCred(CRED);} }).catch(function(){});
-  }catch(e){}
+    body:JSON.stringify({done:S.done,rewards:S.rewards,updated:Date.now(),newLessons:fresh})})
+    .then(function(r){ if(r.ok&&CRED.init){CRED.init=false;saveCred(CRED);} }).catch(function(){pendingNew=fresh.concat(pendingNew);});
+  }catch(e){pendingNew=fresh.concat(pendingNew);}
  },800);
 }
 function rotateViewer(){
@@ -726,7 +770,7 @@ async function pullState(){
   const stamp=o.updated||0;
   if(stamp<=lastSync)return;
   lastSync=stamp;
-  remote={done:o.done,rewards:o.rewards||[]};
+  remote={done:o.done,rewards:o.rewards||[],notifs:o.notifs||[],subCount:o.subCount||0};
   let seen=null;
   try{seen=JSON.parse(localStorage.getItem("mom_seen")||"null")}catch(e){}
   if(!seen){
@@ -740,6 +784,7 @@ async function pullState(){
 }
 function startPoll(){
  pullState();
+ syncPushSub();
  if(pollT)return;
  pollT=setInterval(function(){ if(document.visibilityState==="visible")pullState(); },5000);
 }
@@ -754,10 +799,12 @@ document.getElementById("app").addEventListener("click",e=>{
  if(les){
   const p=les.getAttribute("data-lesson").split(":");
   const id=p[0],i=+p[1];
-  if(isDone(id,i))delete S.done[id+":"+i];else S.done[id+":"+i]=Date.now();
-  save();pushState();
-  les.classList.toggle("done");
   const s=subjById(id);
+  const wasDone=isDone(id,i);
+  if(wasDone)delete S.done[id+":"+i];else S.done[id+":"+i]=Date.now();
+  save();
+  pushState(wasDone?[]:[{k:id+":"+i,t:s.name+" — "+s.lessons[i]}]);
+  les.classList.toggle("done");
   const sec=les.closest(".subject");
   const dn=subjectDone(id);
   sec.querySelector(".scount").textContent="خلص "+dn+" من "+s.lessons.length;
@@ -821,13 +868,8 @@ document.getElementById("app").addEventListener("click",e=>{
  if(e.target.closest("#installBtn")){startInstall();return;}
  if(e.target.id==="momLinkTop"){momSheet();return;}
  if(e.target.id==="enableNotif"){
-  if(notifState()==="granted")return;
-  try{
-   Notification.requestPermission().then(function(r){
-    if(r==="granted"){fireNotif("الإشعارات شغالة — هتعرفي أول ما عبدو يخلص درس");}
-    render(true);
-   });
-  }catch(err){render(true);}
+  if(notifState()==="granted"){syncPushSub();return;}
+  enablePush();
   return;
  }
  if(e.target.id==="sheetClose"){const s=document.getElementById("sheetWrap");if(s)s.remove();return;}
