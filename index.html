@@ -111,6 +111,7 @@ body.mom-only{padding-bottom:26px}
 .sheet .arrow{text-align:center;font-size:22px;color:var(--gold);margin-top:6px;animation:bob 1.4s infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.linkbox{background:rgba(255,255,255,.05);border:1px solid rgba(233,200,138,.28);border-radius:12px;padding:12px;font-size:12.5px;line-height:1.7;word-break:break-all;color:#f0dbe6;user-select:text;-webkit-user-select:text;direction:ltr;text-align:left}
 </style>
 </head>
 <body>
@@ -454,7 +455,7 @@ function ringSvg(pct){
   +'<circle cx="32" cy="32" r="'+r+'" fill="none" stroke="url(#g1)" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+off+'" transform="rotate(-90 32 32)"/>'
   +'<text x="32" y="37" text-anchor="middle" font-size="14" font-weight="700" fill="#e9c88a">'+Math.round(pct)+'%</text></svg>';
 }
-function momLink(){return location.origin+location.pathname.replace(/index\.html$/,"")+"mom.html"+(CRED&&CRED.d?"#d="+CRED.d+"&v="+CRED.v:"");}
+function momLink(){ensureViewer();return location.origin+location.pathname.replace(/index\.html$/,"")+"mom.html"+(CRED&&CRED.d?"#d="+CRED.d+"&v="+CRED.v:"");}
 function parentView(){
  if(!CRED||!CRED.v){
   return '<div class="gift-open"><div class="to">إلى حبيبتي ونور عيني</div><h2>دنيا <span class="heart">❤️</span></h2><p>دروس عبد الرحمن</p></div>'
@@ -481,6 +482,7 @@ function parentView(){
  if(useLink)h+='<div class="proof">💌 اللينك ده جالك من موبايل عبد الرحمن، والأرقام دي اللي عنده دلوقتي.</div>';
  h+='<div class="gcards"><div class="gcard"><div class="n" data-count="'+today+'">0</div><div class="l">درس النهاردة</div></div>'
   +'<div class="gcard"><div class="n" data-count="'+month+'">0</div><div class="l">درس الشهر ده</div></div></div>';
+ h+=notifUI();
  h+='<div class="lastline"><div class="k">آخر درس اتعلمه</div><div class="v">'+(last?esc(last.text):"لسه ما بدأش")+'</div>'
   +(last&&last.ts?'<div class="t">'+fmtTime(last.ts)+'</div>':'')+'</div>';
  if(showPrompt){
@@ -533,10 +535,13 @@ function settingsView(){
  h+='<div class="panel"><h3>📲 ثبّت التطبيق</h3><p>خلّي الصفحة تطبيق على موبايلك تفتح من غير نت.</p>'
   +'<button class="btn" id="installBtn">ثبّت التطبيق</button>'
   +'<p class="small muted" id="installNote" style="margin-top:8px">لو الزرار مش شغال، من كروم: القائمة ⋮ ثم «إضافة إلى الشاشة الرئيسية».</p></div>';
- h+='<div class="panel"><h3>🔗 لينك ماما</h3><p>ابعت اللينك ده لماما على واتساب مرة واحدة. اللينك ده بيقرا بس، ومش بيقدر يعدّل حاجة.</p>'
-  +'<button class="btn" id="shareBtn">شارك التقدم</button>'
-  +'<button class="btn ghost" id="momLinkBtn">افتح صفحة ماما</button>'
-  +'<button class="btn ghost" id="rotateBtn">غيّر لينك ماما (يلغي القديم)</button></div>';
+ const murl=momLink();
+ h+='<div class="panel"><h3>🔗 لينك ماما</h3><p>ده اللينك الكامل. ابعته لماما مرة واحدة، وبعد كده هتشتغل عنده لوحدها. اللينك بيقرا بس ومش بيعدّل حاجة.</p>'
+  +'<div class="linkbox" id="momUrlBox">'+esc(murl)+'</div>'
+  +'<button class="btn" id="copyMom">انسخ اللينك</button>'
+  +'<button class="btn ghost" id="waMom">ابعته على واتساب</button>'
+  +'<button class="btn ghost" id="rotateBtn">غيّر اللينك (يلغي القديم)</button>'
+  +'<p class="small muted" id="copyNote" style="margin-top:8px"></p></div>';
  h+='<div class="panel"><h3>💚 عدد الدروس</h3><p>'+TOTAL+' درس في '+DATA.length+' مواد.</p></div>';
  h+='<div class="made">اتعمل بحب ❤️</div>';
  return h;
@@ -574,6 +579,51 @@ function hearts(){
  }
 }
 
+function notifSupported(){return ("Notification" in window);}
+function notifState(){try{return notifSupported()?Notification.permission:"no"}catch(e){return "no"}}
+function notifUI(){
+ const st=notifState();
+ let h='';
+ if(st==="default"){
+  h='<button class="install" id="enableNotif" style="border-color:rgba(61,220,132,.5);background:linear-gradient(120deg,rgba(61,220,132,.16),rgba(233,200,138,.08))">🔔 فعّل الإشعارات</button>';
+ } else if(st==="denied"){
+  h='<div class="live" style="margin-bottom:14px">🔕 الإشعارات مقفولة من إعدادات المتصفح — التقدّم بيتحدّث عادي</div>';
+ }
+ const list=(S.notifs||[]).slice(0,6);
+ if(list.length){
+  h+='<div class="panel" style="padding:14px"><h3 style="font-size:15px;color:var(--gold);margin-bottom:8px">آخر الإشعارات</h3>';
+  list.forEach(function(n){
+   h+='<div style="display:flex;gap:8px;font-size:13.5px;color:#e8d3dd;padding:6px 0;border-bottom:1px solid rgba(233,200,138,.10)">'
+    +'<span style="color:var(--gold)">•</span><span style="flex:1">'+esc(n.t)+'</span>'
+    +'<span style="color:var(--muted);font-size:12px;white-space:nowrap">'+fmtShort(n.ts)+'</span></div>';
+  });
+  h+='</div>';
+ }
+ return h;
+}
+function fmtShort(ts){const d=new Date(ts);const hh=d.getHours(),mm=("0"+d.getMinutes()).slice(-2);return (hh<12?(hh||12):hh-12)+":"+mm+" "+(hh<12?"ص":"م");}
+function fireNotif(text){
+ try{
+  if(notifState()==="granted"){
+   const n=new Notification("دروسي — عبد الرحمن",{body:text,icon:"icon-192.png",badge:"icon-192.png",tag:"lesson",renotify:true});
+   n.onclick=function(){window.focus();n.close();};
+  }
+ }catch(e){}
+}
+function noteNewLessons(prev,next){
+ const added=[];
+ for(const k in next){ if(!prev[k]){
+  const p=k.split(":"),s=subjById(p[0]);
+  if(s)added.push({key:k,text:s.name+" — "+s.lessons[+p[1]]});
+ }}
+ if(!added.length)return false;
+ S.notifs=S.notifs||[];
+ added.forEach(function(a){S.notifs.unshift({t:"عبدو خلص درس: "+a.text,ts:Date.now()});});
+ S.notifs=S.notifs.slice(0,50);
+ save();
+ added.forEach(function(a){fireNotif("عبدو خلص درس: "+a.text);});
+ return true;
+}
 function isStandalone(){return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true;}
 function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent);}
 function isInApp(){return /(FBAN|FBAV|Instagram|Line|WhatsApp|Twitter|MicroMessenger|Snapchat)/i.test(navigator.userAgent);}
@@ -636,7 +686,10 @@ async function pullState(){
   const stamp=o.updated||0;
   if(stamp<=lastSync)return;
   lastSync=stamp;
+  const prevKeys=window.__prevDone||{};
   remote={done:o.done,rewards:o.rewards||[]};
+  window.__prevDone=o.done||{};
+  const changed=noteNewLessons(prevKeys,o.done||{});
   if(tab==="parent")render(true);
  }catch(e){syncOK=false;}
 }
@@ -688,6 +741,21 @@ document.getElementById("app").addEventListener("click",e=>{
   const d=dayKey(Date.now());S.seen[d]=S.seen[d]||{};
   S.seen[d][countToday()>=5?5:3]=true;save();render();return;
  }
+ if(e.target.id==="copyMom"){
+  const u=momLink();
+  const box=document.getElementById("momUrlBox");
+  let done=false;
+  try{
+   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u);done=true;}
+  }catch(err){}
+  if(!done&&box){const r=document.createRange();r.selectNodeContents(box);const s=window.getSelection();s.removeAllRanges();s.addRange(r);try{done=document.execCommand("copy")}catch(err){}}
+  const n=document.getElementById("copyNote");if(n)n.textContent=done?"اتنسخ ✅":"اضغط مطوّل على اللينك وانسخه";
+  return;
+ }
+ if(e.target.id==="waMom"){
+  window.open("https://wa.me/?text="+encodeURIComponent(momLink()),"_blank");
+  return;
+ }
  if(e.target.id==="shareBtn"){
   const url=momLink();
   const txt="عبد الرحمن خلص النهاردة "+countToday()+" دروس ✅\nالشهر ده: "+countMonth()+" درس\n\nشوف التفاصيل: "+url;
@@ -706,6 +774,15 @@ document.getElementById("app").addEventListener("click",e=>{
   return;
  }
  if(e.target.closest("#installBtn")){startInstall();return;}
+ if(e.target.id==="enableNotif"){
+  if(notifState()==="granted")return;
+  try{
+   const r=await Notification.requestPermission();
+   if(r==="granted"){fireNotif("الإشعارات شغالة — هتعرفي أول ما عبدو يخلص درس");}
+  }catch(err){}
+  render(true);
+  return;
+ }
  if(e.target.id==="sheetClose"){const s=document.getElementById("sheetWrap");if(s)s.remove();return;}
 });
 
