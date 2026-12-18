@@ -631,7 +631,10 @@ function noteNewLessons(prev,next){
  }}
  if(!added.length)return false;
  S.notifs=S.notifs||[];
- added.forEach(function(a){S.notifs.unshift({t:"عبدو خلص درس: "+a.text,ts:Date.now()});});
+ const known={}; S.notifs.forEach(function(n){known[n.k]=1;});
+ added=added.filter(function(a){return !known[a.key]});
+ if(!added.length)return false;
+ added.forEach(function(a){S.notifs.unshift({k:a.key,t:"عبدو خلص درس: "+a.text,ts:Date.now()});});
  S.notifs=S.notifs.slice(0,50);
  save();
  added.forEach(function(a){fireNotif("عبدو خلص درس: "+a.text);});
@@ -699,10 +702,15 @@ async function pullState(){
   const stamp=o.updated||0;
   if(stamp<=lastSync)return;
   lastSync=stamp;
-  const prevKeys=window.__prevDone||{};
   remote={done:o.done,rewards:o.rewards||[]};
-  window.__prevDone=o.done||{};
-  const changed=noteNewLessons(prevKeys,o.done||{});
+  let seen=null;
+  try{seen=JSON.parse(localStorage.getItem("mom_seen")||"null")}catch(e){}
+  if(!seen){
+   try{localStorage.setItem("mom_seen",JSON.stringify(o.done||{}))}catch(e){}
+  } else {
+   noteNewLessons(seen,o.done||{});
+   try{localStorage.setItem("mom_seen",JSON.stringify(o.done||{}))}catch(e){}
+  }
   if(tab==="parent")render(true);
  }catch(e){syncOK=false;}
 }
