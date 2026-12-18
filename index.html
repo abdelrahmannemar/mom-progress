@@ -100,6 +100,17 @@ h1,h2,h3{margin:0;font-weight:800;line-height:1.35}
 @keyframes fadeOut{to{opacity:0;visibility:hidden}}
 body.mom-only .tabs{display:none}
 body.mom-only{padding-bottom:26px}
+.install{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid rgba(233,200,138,.45);background:linear-gradient(120deg,rgba(233,200,138,.16),rgba(240,166,187,.10));color:#f8e6cc;border-radius:16px;padding:13px;font-family:inherit;font-size:15.5px;font-weight:800;cursor:pointer;margin:0 0 12px}
+.install:active{transform:scale(.985)}
+.sheet-wrap{position:fixed;inset:0;background:rgba(10,4,9,.74);backdrop-filter:blur(6px);z-index:60;display:flex;align-items:flex-end;animation:fadeIn .2s both}
+.sheet{width:100%;max-width:520px;margin:0 auto;background:linear-gradient(170deg,#2b1120,#190a14);border:1px solid rgba(233,200,138,.3);border-radius:22px 22px 0 0;padding:20px 18px calc(26px + env(safe-area-inset-bottom));color:var(--text)}
+.sheet h3{font-size:18px;color:var(--gold);margin-bottom:12px;text-align:center}
+.step{display:flex;gap:10px;align-items:flex-start;font-size:15px;margin:10px 0;color:#f3dfe8;line-height:1.55}
+.step b{color:var(--gold);flex:0 0 auto}
+.step .n{flex:0 0 24px;width:24px;height:24px;border-radius:50%;border:1px solid rgba(233,200,138,.5);color:var(--gold);display:grid;place-items:center;font-size:13px;font-weight:800}
+.sheet .arrow{text-align:center;font-size:22px;color:var(--gold);margin-top:6px;animation:bob 1.4s infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
 </style>
 </head>
 <body>
@@ -416,7 +427,8 @@ function studentView(){
  let h='<div class="hello"><div class="name">أهلاً عبد الرحمن 👋</div>'
   +'<div class="muted small">دوس على الدرس اللي خلصته، هيتعلّم بعلامة صح ويتحفظ على طول.</div>'
   +'<div class="stats"><div class="stat"><div class="n">'+today+'</div><div class="l">النهاردة</div></div>'
-  +'<div class="stat"><div class="n">'+month+'</div><div class="l">الشهر ده</div></div></div></div>';
+  +'<div class="stat"><div class="n">'+month+'</div><div class="l">الشهر ده</div></div></div>'
+  +'<div style="margin-top:12px">'+installHTML()+'</div></div>';
  DATA.forEach((s,si)=>{
   const dn=subjectDone(s.id);
   h+='<section class="subject'+(si===0?" open":"")+'" data-sub="'+s.id+'">'
@@ -465,6 +477,7 @@ function parentView(){
   +'<p>دروس عبد الرحمن — بتتحدّث أول ما يخلّص درس</p></div>';
  const isLive=(useRemote||syncOK);
  h+='<div class="live'+(isLive?' on':'')+'"><span class="dot"></span>'+(isLive?'بيتحدّث لحظيًا':'لقطة — مش متصل دلوقتي')+'</div>';
+ h+=installHTML();
  if(useLink)h+='<div class="proof">💌 اللينك ده جالك من موبايل عبد الرحمن، والأرقام دي اللي عنده دلوقتي.</div>';
  h+='<div class="gcards"><div class="gcard"><div class="n" data-count="'+today+'">0</div><div class="l">درس النهاردة</div></div>'
   +'<div class="gcard"><div class="n" data-count="'+month+'">0</div><div class="l">درس الشهر ده</div></div></div>';
@@ -559,6 +572,27 @@ function hearts(){
   s.style.animationDelay=(-Math.random()*12)+"s";
   box.appendChild(s);
  }
+}
+
+function isStandalone(){return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true;}
+function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent);}
+function isInApp(){return /(FBAN|FBAV|Instagram|Line|WhatsApp|Twitter|MicroMessenger|Snapchat)/i.test(navigator.userAgent);}
+function installHTML(){return (isStandalone()||window.__installed)?"":'<button class="install" id="installBtn">⬇️ نزّل التطبيق</button>';}
+function showInstallSheet(mode){
+ const old=document.getElementById("sheetWrap"); if(old)old.remove();
+ const ios=mode==="ios";
+ const h='<div class="sheet-wrap" id="sheetWrap"><div class="sheet">'
+  +'<h3>'+(ios?"ثبّت التطبيق في خطوتين":"ثبّت التطبيق")+'</h3>'
+  +'<div class="step"><div class="n">١</div><span>'+(ios?"دوس على زرار المشاركة <b>⬆️</b> اللي تحت في سفاري.":"افتح القائمة <b>⋮</b> اللي فوق على اليمين في كروم.")+'</span></div>'
+  +'<div class="step"><div class="n">٢</div><span>'+(ios?"اختار <b>«إضافة إلى الشاشة الرئيسية»</b> من الليستة.":"اختار <b>«إضافة إلى الشاشة الرئيسية»</b> أو <b>«تثبيت التطبيق»</b>.")+'</span></div>'
+  +'<div class="step"><div class="n">٣</div><span>دوس <b>«إضافة»</b>، وهتلاقي التطبيق على شاشتك.</span></div>'
+  +'<button class="btn ghost" id="sheetClose">تمام</button>'
+  +'<div class="arrow">⌄</div></div></div>';
+ document.body.insertAdjacentHTML("beforeend",h);
+}
+function startInstall(){
+ if(window.__deferredPrompt){window.__deferredPrompt.prompt();window.__deferredPrompt=null;return;}
+ showInstallSheet((isIOS()||isInApp())?"ios":"chrome");
 }
 
 /* ===== التبديل بين الشاشات ===== */
@@ -671,15 +705,13 @@ document.getElementById("app").addEventListener("click",e=>{
   });
   return;
  }
- if(e.target.id==="installBtn"){
-  if(window.__deferredPrompt){window.__deferredPrompt.prompt();window.__deferredPrompt=null;}
-  else alert("افتح الصفحة من كروم واختار ⋮ ثم «إضافة إلى الشاشة الرئيسية».");
-  return;
- }
+ if(e.target.closest("#installBtn")){startInstall();return;}
+ if(e.target.id==="sheetClose"){const s=document.getElementById("sheetWrap");if(s)s.remove();return;}
 });
 
 /* ===== البداية ===== */
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__deferredPrompt=e;});
+window.addEventListener("appinstalled",function(){window.__installed=true;const b=document.getElementById("installBtn");if(b)b.remove();});
 const _h=readHash();
 linkData=_h&&_h.p?_h.p:null;
 const forceMom=/[?&]mom=1/.test(location.search)||!!(_h&&_h.mom);
