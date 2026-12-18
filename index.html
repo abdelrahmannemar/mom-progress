@@ -468,6 +468,11 @@ function ringSvg(pct){
   +'<circle cx="32" cy="32" r="'+r+'" fill="none" stroke="url(#g1)" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+off+'" transform="rotate(-90 32 32)"/>'
   +'<text x="32" y="37" text-anchor="middle" font-size="14" font-weight="700" fill="#e9c88a">'+Math.round(pct)+'%</text></svg>';
 }
+function ensureViewer(){
+ if(!CRED){saveCred({d:hex(8),w:hex(24),v:hex(10),init:true});}
+ else if(!CRED.v){CRED.v=hex(10);saveCred(CRED);if(CRED.w){try{fetch(SYNC+"/?d="+CRED.d+"&w="+CRED.w+"&nv="+CRED.v,{method:"POST"})}catch(e){}}}
+ return CRED;
+}
 function momLink(){ensureViewer();return location.origin+location.pathname.replace(/index\.html$/,"")+"mom.html"+(CRED&&CRED.d?"#d="+CRED.d+"&v="+CRED.v:"");}
 function parentView(){
  if(!CRED||!CRED.v){
