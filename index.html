@@ -648,8 +648,8 @@ function showInstallSheet(mode){
  const old=document.getElementById("sheetWrap"); if(old)old.remove();
  const ios=mode==="ios";
  const h='<div class="sheet-wrap" id="sheetWrap"><div class="sheet">'
-  +'<h3>'+(ios?"ثبّت التطبيق في خطوتين":"ثبّت التطبيق")+'</h3>'
-  +'<div class="step"><div class="n">١</div><span>'+(ios?"دوس على زرار المشاركة <b>⬆️</b> اللي تحت في سفاري.":"افتح القائمة <b>⋮</b> اللي فوق على اليمين في كروم.")+'</span></div>'
+  +'<h3>'+(ios?"ثبّت التطبيق على موبايلك":"ثبّت التطبيق")+'</h3>'
+  +'<div class="step"><div class="n">١</div><span>'+(ios?"دوس على زرار المشاركة <b><svg width='17' height='17' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-3px'><path d='M12 3.5v11'/><path d='M8.5 7 12 3.5 15.5 7'/><path d='M6 12.5v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6'/></svg></b> اللي تحت في سفاري.":"افتح القائمة <b>⋮</b> اللي فوق على اليمين في كروم.")+'</span></div>'
   +'<div class="step"><div class="n">٢</div><span>'+(ios?"اختار <b>«إضافة إلى الشاشة الرئيسية»</b> من الليستة.":"اختار <b>«إضافة إلى الشاشة الرئيسية»</b> أو <b>«تثبيت التطبيق»</b>.")+'</span></div>'
   +'<div class="step"><div class="n">٣</div><span>دوس <b>«إضافة»</b>، وهتلاقي التطبيق على شاشتك.</span></div>'
   +'<button class="btn ghost" id="sheetClose">تمام</button>'
