@@ -624,7 +624,7 @@ function fireNotif(text){
  }catch(e){}
 }
 function noteNewLessons(prev,next){
- const added=[];
+ let added=[];
  for(const k in next){ if(!prev[k]){
   const p=k.split(":"),s=subjById(p[0]);
   if(s)added.push({key:k,text:s.name+" — "+s.lessons[+p[1]]});
